@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Microservicio de Reservas y Ventas
+  reservas-ms:
+    build: .
+    container_name: cinema-reservas-ms
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=local
+      - AWS_SECRET_ACCESS_KEY=local
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+      - JWT_SECRET=dev_secret_change_in_production
+    depends_on:
+      - dynamodb-local
+    networks:
+      - cinema-network
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  # DynamoDB Local para desarrollo
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    container_name: cinema-dynamodb-local
+    ports:
+      - "8000:8000"
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data/"
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+    networks:
+      - cinema-network
+
+  # Interfaz visual de DynamoDB (solo dev)
+  dynamodb-admin:
+    image: aaronshaf/dynamodb-admin
+    container_name: cinema-dynamodb-admin
+    ports:
+      - "8001:8001"
+    environment:
+      - DYNAMO_ENDPOINT=http://dynamodb-local:8000
+    depends_on:
+      - dynamodb-local
+    networks:
+      - cinema-network
+
+volumes:
+  dynamodb-data:
+
+networks:
+  cinema-network:
+    driver: bridge
+    name: cinema-network
